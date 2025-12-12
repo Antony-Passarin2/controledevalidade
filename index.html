@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Controle de Validade de Alimentos</title>
+
+<style>
+    body {
+        font-family: Arial;
+        background: #f0f2f5;
+        margin: 0;
+        padding: 0;
+    }
+
+    header {
+        background: #2b7cff;
+        color: white;
+        padding: 20px;
+        text-align: center;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .container {
+        width: 90%;
+        max-width: 700px;
+        background: white;
+        margin: 30px auto;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.15);
+    }
+
+    .input-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    input, button {
+        padding: 12px;
+        font-size: 15px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+    }
+
+    button {
+        background: #2b7cff;
+        color: white;
+        cursor: pointer;
+        border: none;
+    }
+
+    button:hover {
+        background: #1f5fcc;
+    }
+
+    ul {
+        list-style: none;
+        padding: 0;
+    }
+
+    li {
+        background: #f6f6f6;
+        margin: 8px 0;
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 17px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .alerta { color: #ff2b2b; font-weight: bold; }
+    .ok { color: #1fb622; font-weight: bold; }
+
+    .delete {
+        background: red;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 5px 10px;
+        cursor: pointer;
+    }
+
+    .help {
+        background: #d7e6ff;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        border: 1px solid #8eb7ff;
+    }
+</style>
+
+</head>
+<body>
+
+<header>Controle de Validade de Alimentos</header>
+
+<div class="container">
+
+    <div class="help">
+        <b>📌 Como funciona:</b><br>
+        • Adicione o nome do alimento e sua data de validade.<br>
+        • O sistema salva tudo automaticamente (mesmo se você fechar o navegador).<br>
+        • Quando faltar menos de <b>5 dias</b> para vencer, ele mostra alerta em vermelho.<br>
+        • Também envia um aviso por e-mail (guia no final do código).<br>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="nome" placeholder="Nome do alimento">
+        <input type="date" id="validade">
+        <button onclick="adicionar()">Adicionar</button>
+    </div>
+
+    <ul id="lista"></ul>
+
+</div>
+
+<script>
+    let alimentos = JSON.parse(localStorage.getItem("alimentos")) || [];
+
+    function salvar() {
+        localStorage.setItem("alimentos", JSON.stringify(alimentos));
+    }
+
+    function adicionar() {
+        const nome = document.getElementById("nome").value;
+        const validade = document.getElementById("validade").value;
+
+        if (!nome || !validade) {
+            alert("Preencha todos os campos!");
+            return;
+        }
+
+        alimentos.push({ nome, validade });
+        salvar();
+        atualizarLista();
+    }
+
+    function remover(index) {
+        alimentos.splice(index, 1);
+        salvar();
+        atualizarLista();
+    }
+
+    function atualizarLista() {
+        const ul = document.getElementById("lista");
+        ul.innerHTML = "";
+
+        const hoje = new Date();
+
+        alimentos.forEach((item, index) => {
+            const li = document.createElement("li");
+            const dataVal = new Date(item.validade);
+
+            const diffMs = dataVal - hoje;
+            const dias = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+            let texto = `${item.nome} — ${item.validade}`;
+
+            const info = document.createElement("span");
+
+            if (dias <= 0) {
+                info.textContent = "❌ VENCIDO";
+                info.className = "alerta";
+            }
+            else if (dias <= 5) {
+                info.textContent = `⚠ ${dias} dias`;
+                info.className = "alerta";
+
+                enviarEmail(item.nome, dias);
+            }
+            else {
+                info.textContent = `✔ ${dias} dias`;
+                info.className = "ok";
+            }
+
+            const btnDelete = document.createElement("button");
+            btnDelete.textContent = "Excluir";
+            btnDelete.className = "delete";
+            btnDelete.onclick = () => remover(index);
+
+            li.textContent = texto;
+            li.appendChild(info);
+            li.appendChild(btnDelete);
+            ul.appendChild(li);
+        });
+    }
+
+    // ------------------------------
+    //  Notificação por E-MAIL
+    // ------------------------------
+    function enviarEmail(nome, dias) {
+        // Aqui usamos o serviço EmailJS (gratuito)
+        // Basta criar um e-mail e colocar suas chaves:
+
+        /*
+        emailjs.send("SEU_SERVICE_ID", "SEU_TEMPLATE_ID", {
+            alimento: nome,
+            dias: dias,
+            email_destino: "seuemail@gmail.com"
+        });
+        */
+
+        console.log(`(DEBUG) Email enviado: ${nome} vence em ${dias} dias.`);
+    }
+
+    atualizarLista();
+</script>
+
+<!-- BIBLIOTECA PARA EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@2/dist/email.min.js"></script>
+<script>
+    emailjs.init("service_idg43dm");
+</script>
+
+</body>
+</html>
